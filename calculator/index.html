@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>calculator</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="min-h-screen flex items-center justify-center p-4">
+    <div id="app" class="w-full max-w-[420px] p-4 bg-gray-400 border-4 border-gray-500 border-b-8 rounded-xl shadow-2xl transition-all">
+        <!-- ekran -->
+        <div id="screen" class="bg-indigo-300 mb-4 p-4 border-inset border-4 border-gray-500 rounded-md relative h-40 flex flex-col justify-center overflow-hidden">
+          
+          <!-- widok 1 -->
+          <div id="view-calc" class="absolute inset-0 p-4 font-custom text-right text-4xl flex items-center justify-end overflow-hidden truncate">0</div>
+          
+          <!-- widok 2 -->
+          <div id="view-menu" class="absolute inset-0 p-4 font-custom hidden flex-col text-2xl">
+            <div class="border-b-2 border-indigo-500 mb-2">APLIKACJE</div>
+            <ul id="menu-list" class="list-none p-0 m-0">
+              <!-- JS robi -->
+            </ul>
+          </div>
+          
+          <!-- widok 3 apki przez iframe -->
+          <iframe id="view-app" class="absolute inset-0 w-full h-full hidden bg-indigo-300 border-none" src=""></iframe>
+        </div>
+
+        <!-- d-pad -->
+        <div id="controls" class="grid grid-cols-4 gap-2 mb-4 bg-gray-300 p-2 border-t-4 border-gray-400 border-x-4 rounded-t-xl pb-0 border-b-0">
+          <div></div>
+          <button class="btn-retro-primary text-xl flex items-center justify-center rounded-t-md" data-key="▲">▲</button>
+          <div></div>
+          <button class="btn-retro-danger text-sm flex items-center justify-center rounded-md" data-key="BACK">BACK</button>
+          
+          <button class="btn-retro-primary text-xl flex items-center justify-center rounded-l-md" data-key="◀">◀</button>
+          <button class="btn-retro-primary text-lg font-bold flex items-center justify-center" data-key="OK">OK</button>
+          <button class="btn-retro-primary text-xl flex items-center justify-center rounded-r-md" data-key="▶">▶</button>
+          <button class="btn-retro-danger text-sm font-bold flex items-center justify-center rounded-md" data-key="ON">ON</button>
+          
+          <div></div>
+          <button class="btn-retro-primary text-xl flex items-center justify-center rounded-b-md" data-key="▼">▼</button>
+          <div class="col-span-2"></div>
+        </div>
+
+        <!-- numeryczna -->
+        <div id="keyboard" class="grid grid-cols-5 gap-2 p-4 pt-2 bg-gray-300 border-gray-400 border-x-4 border-b-4 rounded-b-xl">
+          <!-- linia 1 -->
+          <button class="btn-retro-primary text-xl" data-key="x">x</button>
+          <button class="btn-retro-primary text-xl" data-key="y">y</button>
+          <button class="btn-retro-primary text-xl" data-key="=">=</button>
+          <button class="btn-retro-primary text-xl" data-key="➔">➔</button>
+          <button class="btn-retro-primary text-xl" data-key="√">√</button>
+          
+          <!-- linia 2 -->
+          <button class="btn-retro-primary" data-key="7">7</button>
+          <button class="btn-retro-primary" data-key="8">8</button>
+          <button class="btn-retro-primary" data-key="9">9</button>
+          <button class="btn-retro-primary" data-key="%">%</button>
+          <button class="btn-retro-primary text-xl" data-key="^">^</button>
+
+          <!-- linia 3 -->
+          <button class="btn-retro-primary" data-key="4">4</button>
+          <button class="btn-retro-primary" data-key="5">5</button>
+          <button class="btn-retro-primary" data-key="6">6</button>
+          <button class="btn-retro-primary" data-key="×">×</button>
+          <button class="btn-retro-primary" data-key="÷">÷</button>
+          
+          <!-- linia 4 -->
+          <button class="btn-retro-primary" data-key="1">1</button>
+          <button class="btn-retro-primary" data-key="2">2</button>
+          <button class="btn-retro-primary" data-key="3">3</button>
+          <button class="btn-retro-primary row-span-2 flex items-center justify-center" data-key="+">+</button> <!-- duzy przycisk bo tak jest u mnie w kalkulatrze -->
+          <button class="btn-retro-primary" data-key="−">−</button>
+          
+          <!-- linia 5 -->
+          <button class="btn-retro-primary" data-key="0">0</button>
+          <button class="btn-retro-primary" data-key="{}">{}</button>
+          <button class="btn-retro-primary" data-key=".">.</button>
+          <button class="btn-retro-action" data-key="ACTION=">=</button>
+        </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

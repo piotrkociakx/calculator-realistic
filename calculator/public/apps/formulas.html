@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { 
+            margin: 0; 
+            padding: 8px; 
+            font-family: monospace; /* Retro vibe */
+            font-size: 1.25rem; 
+            color: #111;
+        }
+        .active { background: rgba(0,0,0,0.1); }
+        .result { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div>Równanie: <span id="eq">y = a*x + b</span></div>
+    <div id="vars-container">
+        <div id="var-a" class="active">a = <span id="val-a">_</span></div>
+        <div id="var-b">b = <span id="val-b">_</span></div>
+        <div id="var-x">x = <span id="val-x">_</span></div>
+    </div>
+    <div id="result-box" class="result"></div>
+
+    <script>
+        const vars = ['a', 'b', 'x'];
+        const values = { a: '', b: '', x: '' };
+        let activeIdx = 0;
+
+        function updateUI() {
+            vars.forEach((v, idx) => {
+                document.getElementById('var-' + v).className = (idx === activeIdx) ? 'active' : '';
+                document.getElementById('val-' + v).innerText = values[v] === '' ? '_' : values[v];
+            });
+
+            if (values.a !== '' && values.b !== '' && values.x !== '') {
+                const a = parseFloat(values.a);
+                const b = parseFloat(values.b);
+                const x = parseFloat(values.x);
+                document.getElementById('result-box').innerText = 'y = ' + (a * x + b);
+            } else {
+                document.getElementById('result-box').innerText = '';
+            }
+        }
+
+        window.addEventListener('message', (e) => {
+            const key = e.data.key;
+            if (!key) return;
+
+            const activeVar = vars[activeIdx];
+
+            if (key === 'BACK' || key === '➔') {
+                values[activeVar] = values[activeVar].slice(0, -1);
+            } else if (key.match(/^[0-9.]$/)) {
+                values[activeVar] += key;
+            } else if (key === '▲') {
+                activeIdx = (activeIdx - 1 + vars.length) % vars.length;
+            } else if (key === '▼') {
+                activeIdx = (activeIdx + 1) % vars.length;
+            } else if (key === 'OK' || key === '=' || key === '▶' || key === 'left') {
+                // Auto next var
+                activeIdx = (activeIdx + 1) % vars.length;
+            }
+            updateUI();
+        });
+    </script>
+</body>
+</html>

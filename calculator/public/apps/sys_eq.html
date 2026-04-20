@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { 
+            margin: 0; 
+            padding: 8px; 
+            font-family: monospace; 
+            font-size: 1.1rem; 
+            color: #111;
+            box-sizing: border-box;
+            word-wrap: break-word;
+        }
+        .title { border-bottom: 2px solid #555; margin-bottom: 5px; font-weight: bold; }
+        .input-area { background: rgba(255,255,255,0.3); padding: 5px; min-height: 40px; margin-bottom: 5px;}
+        .result { margin-top: 10px; font-weight: bold; color: #000; }
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="title">Układ równań (reczny)</div>
+    <div style="font-size: 0.8rem; margin-bottom: 5px;">Użyj {} do rozdzielenia np. "x+y=5{}x-y=1"</div>
+    
+    <div class="input-area">
+        <span id="eq-text"></span><span class="blink">_</span>
+    </div>
+    
+    <div id="result-box" class="result">Czeka na OK...</div>
+
+    <script>
+        let expression = '';
+
+        function solveSystem(expr) {
+            let eqs = expr.split('{}');
+            if (eqs.length !== 2) return 'Wymagane 2 równania ({})';
+            
+            function getCoeffs(eq) {
+                let parts = eq.split('=');
+                let left = parts[0] || '0';
+                let right = parts[1] || '0';
+                let exprStr = `(${left})-(${right})`;
+                
+                function evalLinear(xVal, yVal) {
+                    let formula = exprStr
+                        .replace(/×/g, '*')
+                        .replace(/÷/g, '/')
+                        .replace(/−/g, '-')
+                        .replace(/(\d)([xy])/g, '$1*$2')
+                        .replace(/([xy])(\d)/g, '$1*$2')
+                        .replace(/x/g, `(${xVal})`)
+                        .replace(/y/g, `(${yVal})`);
+                        
+                    if (!formula || formula === '()-()') return 0;
+                    return new Function('return ' + formula)();
+                }
+                
+                try {
+                    let C = evalLinear(0, 0); 
+                    let A = evalLinear(1, 0) - C; 
+                    let B = evalLinear(0, 1) - C; 
+                    return { A, B, C: -C }; 
+                } catch(e) {
+                    return null;
+                }
+            }
+            
+            try {
+                let eq1 = getCoeffs(eqs[0]);
+                let eq2 = getCoeffs(eqs[1]);
+                if (!eq1 || !eq2) return 'Błąd składni';
+                
+                let W = eq1.A * eq2.B - eq2.A * eq1.B;
+                let Wx = eq1.C * eq2.B - eq2.C * eq1.B;
+                let Wy = eq1.A * eq2.C - eq2.A * eq1.C;
+                
+                if (W !== 0) {
+                    let x = +(Wx / W).toFixed(4);
+                    let y = +(Wy / W).toFixed(4);
+                    return `x=${x} y=${y}`;
+                } else {
+                    if (Wx === 0 && Wy === 0) return 'Niesk. wiele rozm.';
+                    return 'Brak rozw. (Sprzeczne)';
+                }
+            } catch (e) {
+                return 'Błąd obliczeń';
+            }
+        }
+
+        window.addEventListener('message', (e) => {
+            const key = e.data.key;
+            if (!key) return;
+
+            if (key === 'BACK' || key === '➔') {
+                expression = expression.slice(0, -1);
+                document.getElementById('result-box').innerText = 'Czeka na OK...';
+            } else if (key === 'OK') {
+                document.getElementById('result-box').innerText = solveSystem(expression);
+            } else if (key.match(/^[0-9xy{}.=+\-×÷]+$/) || key === '−') {
+                // Jeśli klawisz to znak arytmetyczny (w tym mały znak równości '=')
+                let k = key === '−' ? '-' : key;
+                if (expression.length < 40) expression += k;
+                document.getElementById('result-box').innerText = 'Czeka na OK...';
+            }
+            
+            document.getElementById('eq-text').innerText = expression;
+        });
+    </script>
+</body>
+</html>
