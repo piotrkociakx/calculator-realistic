@@ -1,46 +1,43 @@
 import './style.css';
+import { solve, evaluate } from 'mathjs';
 
-// Elementy UI
+// ui z html
 const viewCalc = document.getElementById('view-calc');
 const viewMenu = document.getElementById('view-menu');
 const viewApp = document.getElementById('view-app');
 const menuList = document.getElementById('menu-list');
 const buttons = document.querySelectorAll('button');
 
-// Stany Kalkulatora
-let mode = 'calc'; // 'calc', 'menu', 'app'
-let expression = '';
-let resetScreen = false;
+// tryby i stany
+let mode = 'calc'; // opcje calc menu app
+let expression = ''; // całe równanie
+let resetScreen = false; // czy ekran zresetowany
 
-// Baza aplikacji do folderu publicznego /apps/
+// apki kalkulatora
 const apps = [
-  { name: 'Uklad Rownan (Recznie)', url: '/apps/sys_eq.html' },
-  { name: 'Rownanie kwadratowe', url: '/apps/quadratic.html' },
-  { name: 'Podstaw Wzory', url: '/apps/formulas.html' }
+  { name: 'Układy Równań', url: '/apps/sys_eq.html' },
+  { name: 'Równanie kwadratowe', url: '/apps/quadratic.html' },
+  { name: 'Wzory', url: '/apps/formulas.html' }
 ];
 let activeAppIndex = 0;
 
-// Aktualizuje główny ekran widoku klasycznego kalkulatora. 
-// Jeśli użytkownik jeszcze nic nie wpisał (puste równanie), na ekranie domyślnie pokazuje zera ("0").
+// updatuje główny ekran
 function updateCalcDisplay() {
   viewCalc.textContent = expression === '' ? '0' : expression;
 }
 
-// Renderuje (buduje od nowa) listę aplikacji w trybie menu. 
-// Dodaje symbol strzałki ">" oraz pogrubia tekst przy aktualnie podświetlonej aplikacji, by ułatwić nawigację strzałkami.
+// renderuje menu główne
 function updateMenuDisplay() {
   menuList.innerHTML = '';
-  apps.forEach((app, idx) => {
-    const li = document.createElement('li');
-    li.textContent = (idx === activeAppIndex ? '> ' : '  ') + app.name;
-    li.className = idx === activeAppIndex ? 'text-black font-bold' : 'text-gray-600';
-    menuList.appendChild(li);
+  apps.forEach((app, idx) => { // dla każej aplikacji i idx
+    const li = document.createElement('li'); // tworzymy li
+    li.textContent = (idx === activeAppIndex ? '> ' : '  ') + app.name; // dajemu mu w srodku strzałke jeżeli idx jest na tym trybie i zawsze nazwe
+    li.className = idx === activeAppIndex ? 'text-black font-bold' : 'text-gray-600'; // ustawiamy tekst na czarnego bolda w klasie
+    menuList.appendChild(li); // zastosujemy
   });
 }
 
-// Główny "dyżurny ruchu" dla ekranów.
-// Zmienia aktualny tryb kalkulatora (wyświetlacz klasyczny, lista menu, okno aplikacji HTML) 
-// wyświetlając odpowiednie warstwy (div-y) i chowając pozostałe w oparciu o argument 'newMode'.
+// aktualizuje i przełącza ekran miedzy widokami bo tak
 function setMode(newMode) {
   mode = newMode;
   viewCalc.style.display = mode === 'calc' ? 'flex' : 'none';
@@ -56,9 +53,7 @@ function setMode(newMode) {
   }
 }
 
-// Czuwa nad tym jak działają strzałki kiedy mamy otwarte menu aplikacji na "telebimku".
-// Jeśli ruszasz klawiszem góra/dół (▲▼) przewijamy listę, OK odpala app-kę twardą ramką (setMode('app')), 
-// a BACK/ON ewakuuje z powrotem do zera kalkulatora klasycznego (setMode('calc')).
+// akcje dla przyciskow menu
 function handleMenuKey(key) {
   if (key === '▲') {
     activeAppIndex = (activeAppIndex - 1 + apps.length) % apps.length;
@@ -73,28 +68,17 @@ function handleMenuKey(key) {
   }
 }
 
-// Historyczna pozostałość układów równań na sztywno, z czasów sprzed dodania apek (wymagały np: {x+2=0}). 
-// Jeśli kalkulator zobaczy klamrę, po prostu rzuci podpowiedź: użyj po to dedykowanego MENU.
-function solveSystem(expr) {
-  let eqs = expr.split('{}');
-  if (eqs.length !== 2) return null;
-  // ... Została utrzymana w razie gdyby użytkownik wpisał Ręcznie w klasycznym kalkulatorze ...
-  return "Use APPS -> Uklad Rownan APKA"; // Nowe polecenie kierujące do inteligentnych apek ;)
-}
 
-// Twórca wyrażeń; to tutaj bije puls logiki wpisywania zwykłego działania (np. 15 × 5 + 3) na klasycznym kalkulatorze w czasie gdy tryb == 'calc'.
-// Tłumaczy kliknięte nazwy przycisków na cyfry, blokuje skrajności, przesuwa znaki procentów i liczy ostateczny wynik za pomocą silnika new Function() JavaScript.
-// Gdy ktoś kliknie cofanie na "0" (nic nie ma na ekranie) - odpala MENU aplikacji!
+// liczy obliczenia w trybie clac
 function handleCalcKey(value) {
   if (value === 'ON') {
     expression = '';
     resetScreen = false;
   } else if (value === 'BACK') {
     if (expression === '') {
-      setMode('menu'); // PRZEJŚCIE DO MENU GDY PUSTY EKRAN!
+      setMode('menu'); // jak ekran pusty cofa do menu
       return;
     }
-    // Cofanie całego zapisu
     expression = '';
     resetScreen = false;
   } else if (value === '➔') {
@@ -107,26 +91,34 @@ function handleCalcKey(value) {
   } else if (value === 'ACTION=') {
     try {
       if (expression.includes('{}')) {
-        let res = solveSystem(expression);
-        expression = res !== null ? String(res) : 'Error';
+        expression = 'Error';
+      } else if (expression.includes('=') && (expression.includes('x') || expression.includes('y'))) {
+        // Rozwiąż równanie z x lub y
+        const variable = expression.includes('x') ? 'x' : 'y';
+        const normalized = expression
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/\^/g, '**');
+        const solution = solve(normalized, variable);
+        expression = solution.length > 0 ? String(solution[0]) : 'Error';
       } else {
-        let calcExpression = expression
+        let calcExpression = expression // zmienia znaki na te js owe
           .replace(/×/g, '*')
           .replace(/÷/g, '/')
           .replace(/−/g, '-')
           .replace(/\^/g, '**');
         const result = new Function('return ' + calcExpression)();
-        expression = String(parseFloat(result.toPrecision(12))); 
+        expression = String(parseFloat(result.toPrecision(12)));
       }
     } catch (e) {
       expression = 'Error';
     }
     resetScreen = true;
-  } else if (value === '=') {
-    // Mały klawisz "=" do pisania równania
+  } else if (value === '=') { // = ale to do równań
     if (resetScreen) { expression = '='; resetScreen = false; }
     else { expression += '='; }
-  } else if (value === '√') {
+  } else if (value === '√') { // pierwiastek
     try {
       let calcExpression = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\^/g, '**');
       const val = new Function('return ' + calcExpression)();
@@ -135,7 +127,7 @@ function handleCalcKey(value) {
       expression = 'Error';
     }
     resetScreen = true;
-  } else if (value === '%') {
+  } else if (value === '%') { // procent
     try {
       let calcExpression = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\^/g, '**');
       const val = new Function('return ' + calcExpression)();
@@ -144,7 +136,7 @@ function handleCalcKey(value) {
       expression = 'Error';
     }
     resetScreen = true;
-  } else if (!['▲', '▼', '◀', '▶', 'OK'].includes(value)) {
+  } else if (!['▲', '▼', '◀', '▶', 'OK'].includes(value)) { // klikanie d pada
     if (resetScreen && /[0-9xy{}]/.test(value)) {
       expression = value;
       resetScreen = false;
@@ -158,30 +150,21 @@ function handleCalcKey(value) {
   updateCalcDisplay();
 }
 
-// "Centrala kierowania ruchem przycisków". To pierwsza funkcja wywoływana na całym świecie przez po kliknięciu elementu interfejsu (lub wciśnięciu myszką).
-// Dostaje z eventListeners jeden napis np: klawisz "." albo "OK" a następnie przekierowuje akcje do 'calc', 'menu' (strzałki do aplikacji) 
-// albo iframe'a aplikacji przez postMessage (dzięki czemu apka sama sobie zinterpretuje sygnał np. "-" bez brudzenia głównego kontrolera).
 function handleInput(key) {
   if (mode === 'calc') {
     handleCalcKey(key);
   } else if (mode === 'menu') {
     handleMenuKey(key);
   } else if (mode === 'app') {
-    // Escape hatch: klawisz ON wraca do twardego menu startowego "calc"
     if (key === 'ON') {
       setMode('calc');
       return;
     }
-    // Hard BACK do root menu gdy użyto klawisza BACK globalnie
     if (key === 'BACK' && viewApp.contentWindow) {
-        // Jeśli chcemy by aplikacja zarządzała BACK zostawiamy wysłanie eventu,
-        // jednak najprościej po prostu pozwolić jej reagować albo pozwolić wracać
-        // viewApp.contentWindow.postMessage({ key: 'BACK' }, '*');
-        setMode('menu');  // W razie czego back wraca do meny aplikacji
+        setMode('menu');
         return;
     }
-    
-    // Jeśli to klawisz w trybie aplikacji:
+  
     let keySend = key === 'ACTION=' ? 'OK' : key;
     if (keySend === '−') keySend = '-'; // Normalize minus sign
     
@@ -189,18 +172,25 @@ function handleInput(key) {
   }
 }
 
-// Inicjalizacja zdarzeń
+// init
 buttons.forEach(button => {
   button.addEventListener('click', (e) => {
-    // Odczyt po zdefiniowanym customowym data-key
     const key = button.getAttribute('data-key') || button.textContent.trim();
     handleInput(key);
     
-    // Add a simple "click" visual effect
+    // fajny efekt kliku
     button.classList.add('opacity-75', 'scale-95', 'transition-transform');
     setTimeout(() => button.classList.remove('opacity-75', 'scale-95'), 100);
   });
 });
 
-// Setup domyślny
+// nowe okno przycisk
+const newWindowBtn = document.getElementById('new-window-btn');
+if (newWindowBtn) {
+  newWindowBtn.addEventListener('click', () => {
+    window.open(window.location.href, 'calculator-new', 'width=480,height=680,resizable=yes,scrollbars=no');
+  });
+}
+
+// setup
 setMode('calc');
